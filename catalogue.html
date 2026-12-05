@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1e3a8a">
+<title>Dukaan Catalogue</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #f1f5f9; color: #0f172a; padding-bottom: 40px; }
+  header { background: #1e3a8a; color: #fff; padding: 16px; text-align: center; }
+  header h1 { font-size: 20px; font-weight: 800; }
+  header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 12px; }
+  .search-box { width: 100%; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; background: #fff; margin-bottom: 10px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px; }
+  .chip { padding: 8px 14px; border-radius: 20px; border: none; background: #e2e8f0; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .chip.active { background: #1e3a8a; color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+  .card { background: #fff; border-radius: 12px; padding: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .cat-tag { font-size: 11px; color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 8px; display: inline-block; margin-bottom: 6px; font-weight: 600; }
+  .prod-name { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .price-row { margin-bottom: 8px; }
+  .price { font-size: 17px; font-weight: 800; color: #1e3a8a; }
+  .mrp { font-size: 12px; color: #64748b; text-decoration: line-through; margin-left: 6px; }
+  .avail-ok { font-size: 12px; font-weight: 700; color: #15803d; margin-bottom: 8px; }
+  .avail-out { font-size: 12px; font-weight: 700; color: #dc2626; margin-bottom: 8px; }
+  .wa-btn { display: block; text-align: center; background: #16a34a; color: #fff; text-decoration: none; padding: 9px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+  .updated { text-align: center; font-size: 12px; color: #64748b; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="cShopName">Dukaan Catalogue</h1>
+  <p id="cShopAddr">Saman Aur Rate Ki Suchi</p>
+</header>
+
+<div class="wrap">
+  <input type="text" id="cSearch" class="search-box" placeholder="Saman ka naam khojein..." oninput="renderCat()">
+  <div class="chips" id="cChips">
+    <button class="chip active" onclick="setCat('all', this)">Sab</button>
+    <button class="chip" onclick="setCat('Cosmetic', this)">Cosmetic</button>
+    <button class="chip" onclick="setCat('Stationery', this)">Stationery</button>
+    <button class="chip" onclick="setCat('Other', this)">Other</button>
+  </div>
+  <div id="cGrid" class="grid"></div>
+  <div id="cUpdated" class="updated"></div>
+</div>
+
+<script>
+let catData = { shopName: 'Dukaan Catalogue', shopAddr: '', waNum: '', items: [] };
+let activeCat = 'all';
+
+async function loadCatalogue() {
+  try {
+    const res = await fetch('catalogue.json?t=' + Date.now());
+    if (!res.ok) throw new Error('Not found');
+    catData = await res.json();
+    document.getElementById('cShopName').textContent = catData.shopName || 'Dukaan Catalogue';
+    document.title = (catData.shopName || 'Dukaan') + ' - Catalogue';
+    document.getElementById('cShopAddr').textContent = catData.shopAddr || '';
+    if (catData.updatedAt) {
+      document.getElementById('cUpdated').textContent = 'Last Updated: ' + new Date(catData.updatedAt).toLocaleString('en-IN');
+    }
+    renderCat();
+  } catch (e) {
+    document.getElementById('cGrid').innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#64748b; padding:20px;">Abhi catalogue update ho raha hai ya koi item add nahi hua.</p>';
+  }
+}
+
+function setCat(c, btn) {
+  activeCat = c;
+  document.querySelectorAll('#cChips .chip').forEach(x => x.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderCat();
+}
+
+function renderCat() {
+  const q = document.getElementById('cSearch').value.trim().toLowerCase();
+  const items = (catData.items || []).filter(it => {
+    const mCat = activeCat === 'all' || it.cat === activeCat;
+    const mQ = !q || (it.name && it.name.toLowerCase().includes(q));
+    return mCat && mQ;
+  });
+
+  const grid = document.getElementById('cGrid');
+  if (!items.length) {
+    grid.innerHTML = '<p style="grid-column:1/-1; text-align:center; color:#64748b; padding:20px;">Koi saman nahi mila.</p>';
+    return;
+  }
+
+  grid.innerHTML = items.map(it => {
+    const priceNum = Number(it.price || 0).toFixed(2);
+    const mrpNum = Number(it.mrp || 0).toFixed(2);
+    const showMrp = Number(it.mrp) > Number(it.price);
+    const statusHtml = it.inStock
+      ? '<div class="avail-ok">Available</div>'
+      : '<div class="avail-out">Abhi khatam</div>';
+    const msg = encodeURIComponent(`Namaste, mujhe "${it.name}" (Rs ${priceNum}) ke baare me poochna hai.`);
+    const waHref = catData.waNum
+      ? `https://wa.me/${catData.waNum}?text=${msg}`
+      : `https://wa.me/?text=${msg}`;
+
+    return `
+      <div class="card">
+        <div>
+          <span class="cat-tag">${esc(it.cat || 'Other')}</span>
+          <div class="prod-name">${esc(it.name)}</div>
+          <div class="price-row">
+            <span class="price">Rs ${priceNum}</span>
+            ${showMrp ? `<span class="mrp">MRP Rs ${mrpNum}</span>` : ''}
+          </div>
+          ${statusHtml}
+        </div>
+        <a class="wa-btn" href="${waHref}" target="_blank">WhatsApp pe poocho</a>
+      </div>
+    `;
+  }).join('');
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+loadCatalogue();
+</script>
+</body>
+</html>
