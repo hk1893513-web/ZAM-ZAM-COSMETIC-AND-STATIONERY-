@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e3a8a">
+<title>Dukaan Manager - Billing & Stock</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #2563eb;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 84px; overflow-x: hidden; }
+
+  header {
+    background: var(--primary); color: #fff; padding: 12px 16px;
+    position: sticky; top: 0; z-index: 40; display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  .header-sub { font-size: 11px; opacity: 0.85; }
+  .badge-staff { background: #f59e0b; color: #000; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; display: none; }
+
+  .screen { display: none; padding: 12px; max-width: 650px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+  .btn {
+    border: none; border-radius: 10px; padding: 12px 16px; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary-light); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+  .btn-sm { padding: 8px 12px; font-size: 13px; border-radius: 8px; }
+  .btn-block { width: 100%; }
+
+  label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 15px; background: #fff; color: var(--text); margin-bottom: 10px;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--primary-light); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  .search-bar-wrap { display: flex; gap: 8px; margin-bottom: 10px; }
+  .search-bar-wrap input { margin-bottom: 0; flex: 1; }
+  .suggestions { background: #fff; border: 1px solid var(--border); border-radius: 10px; max-height: 240px; overflow-y: auto; margin-bottom: 10px; display: none; }
+  .sug-item { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .sug-item:active { background: #eff6ff; }
+  .loc-pill { background: #dbeafe; color: #1e40af; font-weight: 800; padding: 3px 8px; border-radius: 6px; font-size: 12px; display: inline-block; margin-top: 3px; }
+
+  .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; gap: 8px; }
+  .cart-item:last-child { border-bottom: none; }
+  .qty-box { display: flex; align-items: center; gap: 6px; }
+  .qty-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .qty-val { min-width: 26px; text-align: center; font-weight: 700; font-size: 15px; }
+
+  .total-box { background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 12px; margin-top: 8px; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 15px; }
+  .grand-total { font-size: 22px; font-weight: 800; color: var(--primary); }
+
+  .stock-card { background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 8px; border-left: 5px solid var(--primary-light); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .stock-card.low-stock { border-left-color: var(--danger); background: #fef2f2; }
+  .loc-big { font-size: 16px; font-weight: 800; color: #1e3a8a; background: #dbeafe; padding: 4px 10px; border-radius: 6px; display: inline-block; margin: 4px 0; }
+  .low-badge { background: var(--danger); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 700; margin-left: 4px; }
+  .exp-badge { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 700; margin-left: 4px; }
+  .exp-over { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 700; margin-left: 4px; }
+
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
+  .chip { padding: 7px 12px; border-radius: 20px; background: #e2e8f0; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; border: none; }
+  .chip.active { background: var(--primary); color: #fff; }
+
+  .chart-wrap { display: flex; align-items: flex-end; justify-content: space-between; height: 130px; padding-top: 20px; gap: 6px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; max-width: 34px; background: var(--primary-light); border-radius: 6px 6px 0 0; min-height: 4px; }
+  .bar-val { font-size: 10px; font-weight: 700; margin-bottom: 3px; color: #334155; }
+  .bar-lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .bill-cancelled { opacity: 0.6; text-decoration: line-through; color: var(--danger); }
+
+  nav.bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; padding: 6px 0; z-index: 50; box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+  }
+  .nav-btn {
+    background: none; border: none; display: flex; flex-direction: column; align-items: center;
+    font-size: 11px; font-weight: 600; color: var(--muted); padding: 4px 8px; cursor: pointer; flex: 1;
+  }
+  .nav-btn.active { color: var(--primary-light); }
+  .nav-icon { font-size: 20px; margin-bottom: 2px; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 100;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 14px; width: 100%; max-width: 470px; max-height: 90vh;
+    overflow-y: auto; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+  .modal-title { font-size: 17px; font-weight: 800; }
+  .close-x { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; font-weight: 700; cursor: pointer; }
+
+  #toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff;
+    padding: 10px 18px; border-radius: 25px; font-size: 14px; font-weight: 600; z-index: 200;
+    display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25); text-align: center; max-width: 90%;
+  }
+
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { position: fixed; left: 0; top: 0; width: 58mm; font-family: monospace; font-size: 12px; color: #000; background: #fff; padding: 4px; }
+  }
+  .hidden { display: none !important; }
+  body.staff-mode .staff-hide { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="hdrShopName">Meri Cosmetic & Stationery</h1>
+    <div class="header-sub" id="hdrSub">Offline Ready • Bijnor</div>
+  </div>
+  <div style="display:flex; align-items:center; gap:8px;">
+    <span class="badge-staff" id="staffBadge">STAFF MODE</span>
+[x]     <span id="syncDot" style="font-size:12px; background:rgba(255,255,255,0.2); padding:4px 8px; border-radius:10px;"> Local</span>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<!-- ==================== SCREEN 1: BILLING ==================== -->
+<section id="scr-bill" class="screen active">
+  <div class="card">
+    <div class="search-bar-wrap">
+      <input type="text" id="billSearch" placeholder="Saman ka naam ya barcode likhein..." oninput="handleBillSearch()">
+      <button class="btn btn-primary" onclick="openScanner('bill')">📷 Scan</button>
+    </div>
+    <div id="billSuggestions" class="suggestions"></div>
+    <button class="btn btn-outline btn-sm btn-block" onclick="openLooseItemModal()">+ Loose / Bina Barcode Saman Jodein</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong>Bill Items (<span id="cartCount">0</span>)</strong>
+      <button class="btn btn-sm btn-outline" style="color:var(--danger); border-color:#fecaca;" onclick="askClearCart()">Saaf Karein</button>
+    </div>
+    <div id="cartList">
+      <p style="text-align:center; color:var(--muted); padding:20px 0;">Abhi bill khali hai. Upar se saman jodein.</p>
+    </div>
+
+    <div class="total-box" id="billTotalBox" style="display:none;">
+      <div class="total-row">
+        <span>Total MRP / Rate:</span>
+        <span id="subTotalTxt">Rs 0.00</span>
+      </div>
+      <div class="total-row" id="discountRow" style="display:none; color:var(--success); font-weight:700;">
+        <span>Discount:</span>
+        <span id="discountTxt">- Rs 0.00</span>
+      </div>
+      <div class="total-row" style="border-top:1px dashed #93c5fd; padding-top:8px; margin-top:4px;">
+        <span style="font-weight:700;">Final Amount:</span>
+        <span class="grand-total" id="grandTotalTxt">Rs 0.00</span>
+      </div>
+
+      <div style="margin-top:10px;">
+        <button class="btn btn-outline btn-block" style="border-color:#2563eb; color:#1e40af;" onclick="openFinalAmountModal()">✏️ Final Amount (Discount Dein)</button>
+      </div>
+
+      <label style="margin-top:12px;">Payment Ka Tarika:</label>
+      <div class="row-3">
+        <button class="btn btn-success" onclick="startCheckout('Cash')">💵 Cash</button>
+        <button class="btn btn-primary" onclick="startCheckout('Online')">📱 Online QR</button>
+        <button class="btn btn-warning" onclick="startCheckout('Udhaar')">📒 Udhaar</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SCREEN 2: SAMAN / STOCK ==================== -->
+<section id="scr-stock" class="screen">
+  <div class="card">
+    <div class="row-2" style="margin-bottom:8px;">
+      <button class="btn btn-primary" onclick="openProductModal()">+ Naya Saman</button>
+      <button class="btn btn-warning" onclick="openRackScanModal()">🏷️ Rack Barcode</button>
+    </div>
+    <div class="search-bar-wrap" style="margin-bottom:0;">
+      <input type="text" id="stockSearch" placeholder="Saman khojein (Shelf/Rack dikhega)..." oninput="renderStock()">
+      <button class="btn btn-outline" onclick="openScanner('stockSearch')">📷</button>
+    </div>
+  </div>
+
+  <div class="chips" id="stockChips">
+    <button class="chip active" onclick="setStockFilter('all', this)">Sab (<span id="cntAll">0</span>)</button>
+    <button class="chip" onclick="setStockFilter('low', this)" style="color:#b91c1c;">⚠️ Kam Stock (<span id="cntLow">0</span>)</button>
+    <button class="chip" onclick="setStockFilter('expiring', this)" style="color:#92400e;">⏳ 30 Din Expiry (<span id="cntExp">0</span>)</button>
+    <button class="chip" onclick="setStockFilter('Cosmetic', this)">💄 Cosmetic</button>
+    <button class="chip" onclick="setStockFilter('Stationery', this)">📚 Stationery</button>
+    <button class="chip" onclick="setStockFilter('Other', this)">📦 Other</button>
+  </div>
+
+  <div id="stockList"></div>
+</section>
+
+<!-- ==================== SCREEN 3: SALES ==================== -->
+<section id="scr-sales" class="screen">
+  <div class="row-2">
+    <div class="card" style="background:#eff6ff; border-color:#bfdbfe;">
+      <div style="font-size:12px; color:#1e40af; font-weight:700;">AAJ KI BIKRI</div>
+      <div style="font-size:22px; font-weight:800; color:#1e3a8a; margin-top:4px;" id="todaySalesVal">Rs 0.00</div>
+      <div style="font-size:12px; color:var(--muted);" id="todayBillsCnt">0 bills</div>
+    </div>
+    <div class="card staff-hide" style="background:#f0fdf4; border-color:#bbf7d0;">
+      <div style="font-size:12px; color:#166534; font-weight:700;">AAJ KA PROFIT</div>
+      <div style="font-size:22px; font-weight:800; color:#15803d; margin-top:4px;" id="todayProfitVal">Rs 0.00</div>
+      <div style="font-size:12px; color:var(--muted);">Bikri - Kharid</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>Pichhle 7 Din Ki Bikri</strong>
+    <div class="chart-wrap" id="salesChart"></div>
+  </div>
+
+  <div class="card">
+    <strong>Is Mahine Ke Top 10 Bikne Wale Saman</strong>
+    <div id="topItemsList" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="card">
+    <strong>Aaj Ke Bills (Kisi par dabakar dekhein / Cancel karein)</strong>
+    <div id="todayBillsList" style="margin-top:8px;"></div>
+  </div>
+</section>
+
+<!-- ==================== SCREEN 4: UDHAAR ==================== -->
+<section id="scr-udhaar" class="screen">
+  <div class="card" style="background:#fffbeb; border-color:#fde68a; display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <div style="font-size:12px; font-weight:700; color:#92400e;">TOTAL BAAKI UDHAAR</div>
+      <div style="font-size:24px; font-weight:800; color:#b45309;" id="totalUdhaarVal">Rs 0.00</div>
+    </div>
+    <button class="btn btn-warning btn-sm" onclick="openAddOldUdhaarModal()">+ Purana Udhaar</button>
+  </div>
+  <div id="udhaarList"></div>
+</section>
+
+<!-- ==================== SCREEN 5: SETTINGS ==================== -->
+<section id="scr-settings" class="screen">
+  <div class="card">
+    <h3 style="margin-bottom:10px;">🏪 Dukaan Ki Jaankari</h3>
+    <label>Dukaan Ka Naam</label>
+    <input type="text" id="setShopName" placeholder="Jaise: Noor Cosmetic & Stationery">
+    <label>Dukaan Ka Pata / City</label>
+    <input type="text" id="setShopAddr" placeholder="Jaise: Main Market, Bijnor, UP">
+    <label>Aapka UPI ID (QR Code ke liye)</label>
+    <input type="text" id="setUpiId" placeholder="Jaise: 9876543210@ybl">
+    <label>WhatsApp Number (91 ke saath, bina +)</label>
+    <input type="tel" id="setWaNum" placeholder="Jaise: 919876543210">
+    <label>Printer Paper Size</label>
+    <select id="setPrinterSize">
+      <option value="58mm">58mm Thermal Printer (RawBT)</option>
+      <option value="80mm">80mm Thermal Printer</option>
+    </select>
+    <button class="btn btn-primary btn-block" onclick="saveShopSettings()">Save Karein</button>
+  </div>
+
+  <div class="card staff-hide">
+    <h3 style="margin-bottom:8px;">🏷️ Barcode Naam Set Karein (Jaise Campa)</h3>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:8px;">Kisi barcode scan karne par jo naam chahiye wo yahan save karein.</p>
+    <div class="row-2">
+      <input type="text" id="mapBarcodeInput" placeholder="Barcode number">
+      <input type="text" id="mapNameInput" placeholder="Saman ka naam (e.g. Campa)">
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" onclick="saveBarcodeMapping()">+ Barcode Naam Save Karein</button>
+    <div id="barcodeMapList" style="margin-top:8px; font-size:12px;"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:8px;">👤 Staff Mode (Sirf Billing)</h3>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Staff mode on karne par Kharid Price aur Aaj ka Profit chhup jayega.</p>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="staffStatusTxt">Abhi: Owner Mode</strong>
+      <button class="btn btn-outline btn-sm" onclick="toggleStaffMode()">Mode Badlein</button>
+    </div>
+  </div>
+
+  <div class="card staff-hide">
+    <h3 style="margin-bottom:8px;">🌐 Customer Catalogue Auto-Sync (GitHub)</h3>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Saman ya stock badalte hi customer link apne aap update hoga. Token backup file me save nahi hota.</p>
+    <label>GitHub Username</label>
+    <input type="text" id="ghUser" placeholder="Jaise: hk1893513-web">
+    <label>Repository Name</label>
+    <input type="text" id="ghRepo" placeholder="Jaise: dukaan-app">
+    <label>Fine-Grained GitHub Token (Sirf is repo ke Contents read/write)</label>
+    <input type="password" id="ghToken" placeholder="github_pat_...">
+    <div class="row-2">
+      <button class="btn btn-primary" onclick="saveGithubSettings()">Save & Sync Now</button>
+      <button class="btn btn-outline" onclick="copyCustomerLink()">🔗 Customer Link</button>
+    </div>
+    <div id="ghSyncStatus" style="margin-top:8px; font-size:13px; font-weight:600; color:var(--muted);">Status: Configured nahi hai</div>
+  </div>
+
+  <div class="card staff-hide">
+    <h3 style="margin-bottom:8px;">💾 Backup, Restore & Excel/CSV</h3>
+    <div class="row-2" style="margin-bottom:8px;">
+      <button class="btn btn-success" onclick="exportBackup()">⬇️ Backup Download</button>
+      <button class="btn btn-outline" onclick="document.getElementById('restoreFile').click()">⬆️ Backup Restore</button>
+      <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="importBackup(event)">
+    </div>
+    <div class="row-2">
+      <button class="btn btn-outline btn-sm" onclick="downloadCsvSample()">📄 Sample CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="document.getElementById('csvFile').click()">📊 CSV Se Saman Dalein</button>
+      <input type="file" id="csvFile" accept=".csv" class="hidden" onchange="importCSV(event)">
+    </div>
+  </div>
+</section>
+
+<!-- ==================== BOTTOM NAVIGATION ==================== -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchScreen('bill', this)"><span class="nav-icon">🧾</span>Bill</button>
+  <button class="nav-btn" onclick="switchScreen('stock', this)"><span class="nav-icon">📦</span>My Shop</button>
+  <button class="nav-btn" onclick="switchScreen('sales', this)"><span class="nav-icon">📈</span>My Sales</button>
+  <button class="nav-btn" onclick="switchScreen('udhaar', this)"><span class="nav-icon">📒</span>Udhaar</button>
+  <button class="nav-btn" onclick="switchScreen('settings', this)"><span class="nav-icon">⚙️</span>Settings</button>
+</nav>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- 1. Scanner Modal -->
+<div class="modal-backdrop" id="scannerModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="scannerTitle">Barcode Scan Karein</span>
+      <button class="close-x" onclick="closeScanner()">×</button>
+    </div>
+    <div id="scannerEngineBadge" style="font-size:12px; color:#1e40af; font-weight:700; margin-bottom:6px;">Camera taiyar ho raha hai...</div>
+    <div style="position:relative; width:100%; background:#000; border-radius:10px; overflow:hidden; min-height:240px;">
+      <video id="nativeVideo" playsinline style="width:100%; display:none;"></video>
+      <div id=
