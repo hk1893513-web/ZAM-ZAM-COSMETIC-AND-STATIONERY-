@@ -1,0 +1,8 @@
+{
+  "appId": "com.zamzam.cosmeticstationery",
+  "appName": "Zam Zam Dukaan",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
