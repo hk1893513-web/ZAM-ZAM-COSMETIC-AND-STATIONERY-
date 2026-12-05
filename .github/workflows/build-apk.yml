@@ -24,6 +24,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Prepare web directory
+        run: |
+          rm -rf www
+          mkdir -p www
+          cp index.html sw.js manifest.json catalogue.html www/
+
       - name: Install Capacitor packages
         run: npm install
 
