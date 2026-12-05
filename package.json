@@ -1,0 +1,13 @@
+{
+  "name": "zam-zam-dukaan-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zam Zam Cosmetic and Stationery Billing and Stock App",
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
